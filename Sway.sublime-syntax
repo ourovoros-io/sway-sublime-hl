@@ -1,0 +1,318 @@
+%YAML 1.2
+---
+name: Sway
+file_extensions:
+  - sw
+scope: source.sway
+
+contexts:
+  main:
+    - include: comments
+    - include: keywords
+    - include: program_declarations
+    - include: constants
+    - include: types
+    - include: strings
+    - include: numbers
+    - include: operators
+    - include: functions
+    - include: function_calls
+    - include: declarations
+    - include: struct_declarations
+    - include: attributes
+    - include: asm_blocks
+    - include: storage_blocks
+    - include: configurable_blocks
+    - include: use_statements
+    - include: paths
+    - include: member_access
+    - include: punctuation
+    - include: struct_literals
+    - include: variables  # General catch-all for identifiers at the end
+
+  comments:
+    - match: '//'
+      scope: punctuation.definition.comment.sway
+      push:
+        - meta_scope: comment.line.double-slash.sway
+        - match: '\n'
+          pop: true
+    - match: '/\*'
+      scope: punctuation.definition.comment.begin.sway
+      push:
+        - meta_scope: comment.block.sway
+        - match: '\*/'
+          scope: punctuation.definition.comment.end.sway
+          pop: true
+
+  keywords:
+    - match: '\b(abstract|abi|as|asm|async|await|become|box|break|configurable|const|continue|do|dyn|else|enum|extern|fn|for|if|impl|in|let|library|loop|macro|match|mod|move|mut|override|panic|predicate|priv|pub|ref|return|Self|self|static|str|struct|super|trait|try|type|typeof|unsafe|unsized|use|virtual|where|while|yield)\b'
+      scope: keyword.control.sway
+
+  program_declarations:
+    - match: '\b(contract|script|predicate|library);\b'
+      scope: keyword.declaration.program.sway
+
+  constants:
+    - match: '\b(true|false)\b'
+      scope: constant.language.sway
+
+  types:
+    - match: '\b(Address|b256|B512|bool|ContractId|Identity|Option|raw_ptr|raw_slice|Result|Salt|StorageMap|StorageVec|u8|u16|u32|u64|u256|Vec)\b'
+      scope: storage.type.sway
+    - match: '\b(str)\[\d+\]\b'
+      scope: storage.type.string.sway
+    - match: '\b([A-Z][a-zA-Z0-9_]*)\b'
+      scope: storage.type.user.sway  # User-defined types like AX, StructsStorage
+
+  strings:
+    - match: '"'
+      scope: punctuation.definition.string.begin.sway
+      push:
+        - meta_scope: string.quoted.double.sway
+        - match: '\\.'
+          scope: constant.character.escape.sway
+        - match: '"'
+          scope: punctuation.definition.string.end.sway
+          pop: true
+    - match: 'r"'
+      scope: punctuation.definition.string.begin.sway
+      push:
+        - meta_scope: string.quoted.double.raw.sway
+        - match: '"'
+          scope: punctuation.definition.string.end.sway
+          pop: true
+
+  numbers:
+    - match: '\b(0[xX][0-9a-fA-F_]{64})\b'
+      scope: constant.numeric.hash.b256.sway
+    - match: '\b(0[xX][0-9a-fA-F_]+)\b'
+      scope: constant.numeric.hex.sway
+    - match: '\b(0[bB][01_]+)\b'
+      scope: constant.numeric.binary.sway
+    - match: '\b([0-9_]+)\b'
+      scope: constant.numeric.integer.sway
+
+  operators:
+    - match: '(\+|\-|\*|/|%|==|!=|<|>|<=|>=|&&|\|\||&|\||\^|!|=)'
+      scope: keyword.operator.sway
+
+  functions:
+    - match: '\b(fn)\s+([a-zA-Z_][a-zA-Z0-9_]*)(<\w+>)?\s*\('
+      captures:
+        1: keyword.declaration.function.sway
+        2: entity.name.function.sway
+        3: punctuation.definition.generic.sway
+      push: parameters
+
+  parameters:
+    - meta_scope: meta.function.parameters.sway
+    - match: '\)'
+      pop: true
+      push: return_type
+    - match: '\b(_?[a-zA-Z_][a-zA-Z0-9_]*)\s*:'
+      captures:
+        1: variable.parameter.sway
+    - include: types
+    - include: punctuation
+    - include: main
+
+  return_type:
+    - match: '->'
+      scope: keyword.operator.arrow.sway
+      push:
+        - meta_scope: meta.function.return.sway
+        - match: '(?=\{|;)'
+          pop: true
+        - include: types
+        - include: main
+
+  function_calls:
+    - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*\('
+      captures:
+        1: support.function.sway
+      push:
+        - meta_scope: meta.function-call.sway
+        - match: '\)'
+          pop: true
+        - include: main  # Recursive for args
+
+  declarations:
+    - match: '\b(enum|trait)\s+([a-zA-Z_][a-zA-Z0-9_]*)\b'
+      captures:
+        1: keyword.declaration.sway
+        2: entity.name.type.sway
+    - match: '\b(impl)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+(for)\s+([a-zA-Z_][a-zA-Z0-9_]*)\b'
+      captures:
+        1: keyword.declaration.sway
+        2: entity.name.type.trait.sway
+        3: keyword.control.sway
+        4: entity.name.type.sway
+    - match: '\b(let|const)\s+(mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\b'
+      captures:
+        1: keyword.declaration.variable.sway
+        2: storage.modifier.sway
+        3: variable.other.sway
+
+  struct_declarations:
+    - match: '\b(struct)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\{'
+      captures:
+        1: keyword.declaration.sway
+        2: entity.name.type.sway
+      push:
+        - meta_scope: meta.struct.declaration.sway
+        - match: '\}'
+          pop: true
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*:'
+          captures:
+            1: variable.other.member.sway
+        - include: types
+        - include: punctuation
+        - include: main
+
+  attributes:
+    - match: '#\['
+      scope: punctuation.definition.annotation.begin.sway
+      push:
+        - meta_scope: meta.annotation.sway
+        - match: '\]'
+          scope: punctuation.definition.annotation.end.sway
+          pop: true
+        - match: '\b(storage|payable)\b'
+          scope: entity.name.tag.annotation.storage.sway
+        - match: '\b(test|storage_access|inline|doc)\b'
+          scope: entity.name.tag.annotation.sway
+        - match: '\('
+          scope: punctuation.definition.parameters.begin.sway
+          push:
+            - meta_scope: meta.annotation.parameters.sway
+            - match: '\)'
+              scope: punctuation.definition.parameters.end.sway
+              pop: true
+            - match: '\b(read|write)\b'
+              scope: variable.parameter.read_write.sway
+            - match: '\b(always|never)\b'
+              scope: variable.parameter.attribute.sway
+            - match: ','
+              scope: punctuation.separator.sway
+            - include: main
+
+  asm_blocks:
+    - match: '\basm\s*\('
+      scope: keyword.control.asm.sway
+      push:
+        - meta_scope: meta.block.asm.sway
+        - match: '\)'
+          pop: true
+        - match: '\b(r[0-9]+|op|pc|sp|fp|hp|SSP|err|ggas|algas|cgas|bal|flag|is|ret|jmp|ji|jnei|jnzi|retd|log|logd|mint|smo|scwq|smrq|swwq|time|croo|k256|s256|noop)\b'
+          scope: keyword.operator.asm.sway
+        - include: main
+
+  storage_blocks:
+    - match: '\b(storage)\s*\{'
+      captures:
+        1: keyword.declaration.storage.sway
+      push:
+        - meta_scope: meta.block.storage.sway
+        - match: '\}'
+          pop: true
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*:'
+          captures:
+            1: variable.other.member.sway  # Field names like ax:
+        - match: '\bstorage::'
+          scope: storage.modifier.access.sway
+        - include: types
+        - include: variables
+        - include: struct_literals
+        - include: declarations
+        - include: struct_declarations
+        - include: paths
+        - include: member_access
+        - include: punctuation
+        - include: operators
+        - include: keywords
+        - include: main  # For full coverage inside
+
+  configurable_blocks:
+    - match: '\b(configurable)\s*\{'
+      scope: keyword.declaration.configurable.sway
+      push:
+        - meta_scope: meta.block.configurable.sway
+        - match: '\}'
+          pop: true
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*:'
+          captures:
+            1: variable.other.member.sway
+        - include: types
+        - include: variables
+        - include: struct_literals
+        - include: declarations
+        - include: struct_declarations
+        - include: paths
+        - include: member_access
+        - include: punctuation
+        - include: operators
+        - include: keywords
+        - include: main
+
+  variables:
+    - match: '\b([a-z_][a-zA-Z0-9_]*)\b'
+      scope: variable.other.sway
+
+  use_statements:
+    - match: '\b(pub\s+)?use\b'
+      scope: keyword.other.use.sway
+      push:
+        - meta_scope: meta.use.sway
+        - match: ';'
+          pop: true
+        - include: paths
+        - match: '\*'
+          scope: keyword.operator.wildcard.sway
+
+  paths:
+    - match: '([a-zA-Z_][a-zA-Z0-9_]*::)'
+      captures:
+        1: support.module.sway
+    - match: '::'
+      scope: punctuation.separator.namespace.sway
+
+  member_access:
+    - match: '\.'
+      scope: punctuation.accessor.dot.sway
+      push:
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\b'
+          scope: variable.other.member.sway
+          pop: true
+
+  punctuation:
+    - match: '->'
+      scope: keyword.operator.arrow.sway
+    - match: ':'
+      scope: punctuation.separator.type.sway
+    - match: '='
+      scope: keyword.operator.assignment.sway
+    - match: '[;{},()]'
+      scope: punctuation.sway
+    - match: '\.\.'
+      scope: keyword.operator.rest.sway
+
+  struct_literals:
+    - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*\{'
+      captures:
+        1: storage.type.sway
+      push:
+        - meta_scope: meta.struct-literal.sway
+        - match: '\}'
+          pop: true
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\s*:'
+          captures:
+            1: variable.other.member.sway
+        - include: strings
+        - include: numbers
+        - include: types
+        - include: struct_literals  # Recursive
+        - include: punctuation
+        - include: paths
+        - include: member_access
+        - include: main
