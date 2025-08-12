@@ -59,7 +59,8 @@
         { "scope": "punctuation.definition.parameters.begin.sway", "foreground": "var(neon_purple)" },
         { "scope": "punctuation.definition.parameters.end.sway", "foreground": "var(neon_purple)" },
         { "scope": "punctuation.separator.sway", "foreground": "var(gray)" },
-        { "scope": "comment.sway", "foreground": "var(gray)", "font_style": "italic" },
+        { "scope": "comment", "foreground": "var(gray)", "font_style": "italic" },
+        { "scope": "punctuation.definition.comment", "foreground": "var(gray)" },
         { "scope": "storage.modifier.access.sway", "foreground": "var(magenta)" },
         { "scope": "keyword.operator.wildcard.sway", "foreground": "var(magenta)" }
     ]
